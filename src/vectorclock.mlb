@@ -1,0 +1,6 @@
+(* MLB for the sml-vectorclock library: the basis plus the vector-clock
+ * sources. Consumers reference this file to bring `structure VectorClock` into
+ * scope. The library has no dependencies beyond the Basis library. *)
+$(SML_LIB)/basis/basis.mlb
+vectorclock.sig
+vectorclock.sml

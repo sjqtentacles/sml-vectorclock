@@ -1,0 +1,14 @@
+(* Test executable basis: the vector-clock library plus the harness, helpers,
+   and per-feature suites. *)
+$(SML_LIB)/basis/basis.mlb
+
+../src/vectorclock.mlb
+
+harness.sml
+support.sml
+test_tick.sml
+test_compare.sml
+test_merge.sml
+test_tolist.sml
+entry.sml
+main.sml
