@@ -19,6 +19,13 @@ struct
 
   datatype ord = Before | After | Concurrent | Equal
 
+  exception CounterOverflow
+  exception InvalidClock of string
+
+  (* Fixed at the largest 32-bit int so that MLton (32-bit `int`) and Poly/ML
+     (wider `int`) stop at the same counter. *)
+  val maxCounter = 2147483647
+
   val empty : t = []
 
   fun get (c : t) n =
@@ -39,7 +46,20 @@ struct
       go c
     end
 
-  fun tick c n = set c (n, get c n + 1)
+  fun tick c n =
+    let val v = get c n
+    in if v >= maxCounter then raise CounterOverflow else set c (n, v + 1) end
+
+  fun fromList pairs =
+    let
+      fun add ((n, v), (seen, c)) =
+        if v < 0 then raise InvalidClock ("negative counter: " ^ n)
+        else if v > maxCounter then raise CounterOverflow
+        else if get seen n <> 0 then raise InvalidClock ("repeated node: " ^ n)
+        else (set seen (n, 1), if v = 0 then c else set c (n, v))
+    in
+      #2 (List.foldl add (empty, empty) pairs)
+    end
 
   (* Componentwise maximum via a linear walk over the two sorted lists. *)
   fun merge (a : t) (b : t) : t =

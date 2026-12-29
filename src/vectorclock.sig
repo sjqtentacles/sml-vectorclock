@@ -13,7 +13,8 @@
    Semantics:
      - `empty` is the all-zero clock (every absent node reads as 0).
      - `tick c n` increments node `n`'s counter by one, leaving all others
-       unchanged; it is the only way a counter advances.
+       unchanged; it is the only way a counter advances. Counters stop at
+       2147483647 on every compiler: a further tick raises `CounterOverflow`.
      - `merge a b` is the componentwise maximum (the least upper bound in the
        lattice of clocks): it is >= both inputs under `compare`.
      - `compare a b` is the happens-before relation:
@@ -32,10 +33,24 @@ sig
   (* The result of comparing two clocks under happens-before. *)
   datatype ord = Before | After | Concurrent | Equal
 
+  (* Raised by `tick` and `fromList` when a counter would pass 2147483647.
+     The limit is the same on every compiler, whatever its `int` width. *)
+  exception CounterOverflow
+
+  (* Raised by `fromList` on a negative counter or a repeated node id. *)
+  exception InvalidClock of string
+
   (* The all-zero clock. *)
   val empty : t
 
-  (* `tick c n` increments node `n`'s counter by one. *)
+  (* Build a clock from (node, counter) pairs in any order; the inverse of
+     `toList`. Zero counters are dropped. Raises `InvalidClock` on a negative
+     counter or a repeated node id, `CounterOverflow` on a counter above
+     2147483647. *)
+  val fromList : (string * int) list -> t
+
+  (* `tick c n` increments node `n`'s counter by one. Raises `CounterOverflow`
+     if that counter is already 2147483647. *)
   val tick : t -> string -> t
 
   (* Componentwise maximum (least upper bound). *)

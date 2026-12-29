@@ -35,6 +35,16 @@ struct
       val () = Harness.section "toList: round-trips with get"
       val () = Harness.checkInt "get matches toList for a" (1, V.get c "a")
       val () = Harness.checkInt "get matches toList for c" (3, V.get c "c")
+
+      val () = Harness.section "fromList"
+      fun invalid ps =
+        (ignore (V.fromList ps); false) handle V.InvalidClock _ => true | _ => false
+      val () = checkPairList "fromList (toList c) = c" (V.toList c, V.toList (V.fromList (V.toList c)))
+      val () = checkPairList "sorts and drops zeros"
+                 ([("a", 1), ("c", 3)], V.toList (V.fromList [("c", 3), ("b", 0), ("a", 1)]))
+      val () = Harness.check "negative counter raises InvalidClock" (invalid [("a", ~1)])
+      val () = Harness.check "repeated node raises InvalidClock" (invalid [("a", 1), ("a", 2)])
+      val () = Harness.check "repeated node at zero raises InvalidClock" (invalid [("a", 0), ("a", 2)])
     in
       ()
     end

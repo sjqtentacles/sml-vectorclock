@@ -16,7 +16,7 @@ byte-identically under both [MLton](http://mlton.org/) and
 
 ## Status
 
-- 43 assertions, green on MLton and Poly/ML.
+- 52 assertions, green on MLton and Poly/ML.
 - Basis-library only; no vendored dependencies (Layout A, standalone).
 - Pure: no FFI, IO, clock, randomness, or threads. `toList` is node-sorted so
   every observable output is deterministic.
@@ -74,7 +74,11 @@ type t   (* abstract map from node id (string) to counter; absent nodes read 0 *
 
 datatype ord = Before | After | Concurrent | Equal
 
+exception CounterOverflow               (* a counter would pass 2147483647   *)
+exception InvalidClock of string        (* fromList: negative or repeated    *)
+
 val empty   : t
+val fromList : (string * int) list -> t (* inverse of toList, any order      *)
 val tick    : t -> string -> t          (* increment this node's counter      *)
 val merge   : t -> t -> t               (* componentwise max (least upper bound) *)
 val compare : t -> t -> ord             (* happens-before relation             *)
@@ -86,7 +90,11 @@ val toList  : t -> (string * int) list  (* non-zero nodes, sorted by node id   *
 
 - `empty` is the all-zero clock; any absent node reads as `0` via `get`.
 - `tick c n` increments **only** node `n`'s counter, by one — the sole way a
-  counter advances.
+  counter advances. Counters stop at `2147483647` on both compilers (MLton's
+  `int` is 32-bit, Poly/ML's is wider); a further tick raises
+  `CounterOverflow`.
+- `fromList` drops zero counters and raises `InvalidClock` on a negative
+  counter or a repeated node id.
 - `merge a b` is the **componentwise maximum**, i.e. the least upper bound in
   the lattice of clocks. It is `After`-or-`Equal` to both inputs under
   `compare`, `commutative`, and `idempotent`.
@@ -111,8 +119,7 @@ make example     # build + run examples/demo.sml
 make clean
 ```
 
-Both compilers run the same strict-TDD suite (43 assertions, written before
-the implementation). It pins: `tick` advances exactly one node by exactly one;
+Both compilers run the same strict-TDD suite (52 assertions). It pins: `tick` advances exactly one node by exactly one;
 `compare` reports `Equal` for identical clocks, `Before`/`After` for causal
 chains (including transitivity across `a -> b -> c`), and `Concurrent` for
 diverged clocks; and `merge` is the componentwise least upper bound (`>=` both

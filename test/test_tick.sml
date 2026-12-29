@@ -30,6 +30,22 @@ struct
 
       (* A fresh tick on empty for one node does not create others. *)
       val () = Harness.checkInt "tick z leaves a = 0" (0, V.get (V.tick V.empty "z") "a")
+
+      val () = Harness.section "tick: counter limit"
+      (* The limit is 2^31 - 1 on both compilers, whatever the width of int. *)
+      fun overflows f =
+        (ignore (f ()); false) handle V.CounterOverflow => true | _ => false
+      val nearMax = V.fromList [("a", 2147483646), ("b", 7)]
+      val atMax = V.tick nearMax "a"
+      val () = Harness.checkInt "tick reaches 2147483647" (2147483647, V.get atMax "a")
+      val () = Harness.check "tick past 2147483647 raises CounterOverflow"
+                 (overflows (fn () => V.tick atMax "a"))
+      val () = Harness.checkInt "other nodes still tick" (8, V.get (V.tick atMax "b") "b")
+      (* Only a compiler whose int is wider than 32 bits can even try this. *)
+      val widest = valOf Int.maxInt handle Option => 2147483647
+      val () = Harness.check "fromList above 2147483647 raises CounterOverflow"
+                 (widest <= 2147483647
+                  orelse overflows (fn () => V.fromList [("a", widest)]))
     in
       ()
     end
